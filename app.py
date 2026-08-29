@@ -2,6 +2,7 @@ import sqlite3
 import os
 import random
 import string
+from datetime import datetime, timedelta
 from flask import Flask, request, jsonify, session, render_template, redirect, url_for, flash
 from database import init_db, get_db_connection
 
@@ -213,7 +214,7 @@ def login():
             conn.close()
 
 # ==========================================================
-# 3. RUTA DEL DASHBOARD (/dashboard - PROTEGIDA CON CUPÓN)
+# 3. RUTA DEL DASHBOARD (/dashboard - CON VIGENCIA DE CUPÓN)
 # ==========================================================
 @app.route("/dashboard")
 def dashboard():
@@ -259,11 +260,31 @@ def dashboard():
         else:
             print(f"[COUPON EXISTENTE] Usuario {usuario['correo']} ya posee bono: {descuento}% OFF | Código: {codigo_bono}")
 
+        # Cálculo de fechas de vigencia del cupón
+        try:
+            if usuario["fecha_registro"]:
+                fecha_emision = datetime.strptime(str(usuario["fecha_registro"])[:19], "%Y-%m-%d %H:%M:%S")
+            else:
+                fecha_emision = datetime.now()
+        except Exception:
+            fecha_emision = datetime.now()
+
+        # Inicio: 7 días después | Fin: 14 días después
+        fecha_inicio = fecha_emision + timedelta(days=7)
+        fecha_fin = fecha_emision + timedelta(days=14)
+
+        fecha_inicio_vigencia = fecha_inicio.strftime("%d/%m/%Y")
+        fecha_fin_vigencia = fecha_fin.strftime("%d/%m/%Y")
+
+        print(f"[VIGENCIA] Cupón válido desde {fecha_inicio_vigencia} hasta {fecha_fin_vigencia}")
+
         return render_template(
             "dashboard.html",
             usuario=usuario,
             descuento=descuento,
-            codigo_bono=codigo_bono
+            codigo_bono=codigo_bono,
+            fecha_inicio_vigencia=fecha_inicio_vigencia,
+            fecha_fin_vigencia=fecha_fin_vigencia
         )
 
     except Exception as e:
