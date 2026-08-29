@@ -1,0 +1,346 @@
+/* ==========================================================================
+   UNDERGOLD & TRUE - LUXURY STREETWEAR DESIGN SYSTEM
+   ========================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+    --font-main: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    
+    /* Colores */
+    --color-bg: #ffffff;
+    --color-text-main: #111111;
+    --color-title: #444444;
+    --color-subtitle: #6b6b6b;
+    --color-border: #e0e0e0;
+    --color-border-focus: #111111;
+    --color-btn-bg: #181818;
+    --color-btn-hover: #000000;
+    --color-ticker-bg: #1a1a1a;
+    --color-placeholder: #8c8c8c;
+    --color-link: #555555;
+    
+    /* Alertas */
+    --color-error-bg: #fff1f2;
+    --color-error-text: #be123c;
+    --color-error-border: #fecdd3;
+    --color-success-bg: #f0fdf4;
+    --color-success-text: #15803d;
+    --color-success-border: #bbf7d0;
+
+    /* Dimensiones */
+    --transition: all 0.2s ease-in-out;
+}
+
+/* Reset Global */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: var(--font-main);
+    -webkit-font-smoothing: antialiased;
+}
+
+body {
+    background-color: var(--color-bg);
+    color: var(--color-text-main);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+a {
+    color: var(--color-text-main);
+    text-decoration: none;
+    transition: var(--transition);
+}
+
+/* ==========================================================================
+   TOP BAR TICKER & HEADER
+   ========================================================================== */
+.top-ticker {
+    background-color: var(--color-ticker-bg);
+    color: #ffffff;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-weight: 500;
+    padding: 9px 16px;
+    text-align: center;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.top-ticker span {
+    display: inline-block;
+    margin: 0 16px;
+    opacity: 0.95;
+}
+
+.site-header {
+    border-bottom: 1px solid var(--color-border);
+    padding: 18px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: #ffffff;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.header-nav-left,
+.header-nav-right {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    flex: 1;
+}
+
+.header-nav-right {
+    justify-content: flex-end;
+}
+
+.nav-icon-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-main);
+    transition: var(--transition);
+}
+
+.nav-icon-btn:hover {
+    opacity: 0.6;
+}
+
+.brand-title {
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: 4.5px;
+    text-transform: uppercase;
+    color: var(--color-text-main);
+    text-align: center;
+    flex: 2;
+}
+
+/* ==========================================================================
+   CONTENEDOR PRINCIPAL Y FORMULARIO CENTRADO
+   ========================================================================== */
+.auth-page-wrapper {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 50px 20px 80px;
+}
+
+.auth-card-single {
+    width: 100%;
+    max-width: 440px;
+    text-align: center;
+}
+
+.auth-header {
+    margin-bottom: 28px;
+}
+
+.auth-title {
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--color-title);
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+}
+
+.auth-subtitle {
+    font-size: 13px;
+    color: var(--color-subtitle);
+    line-height: 1.5;
+    font-weight: 400;
+}
+
+/* Formulario */
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    text-align: left;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.form-control {
+    width: 100%;
+    height: 48px;
+    padding: 0 16px;
+    font-size: 13px;
+    color: var(--color-text-main);
+    background-color: #ffffff;
+    border: 1px solid var(--color-border);
+    border-radius: 0px;
+    outline: none;
+    transition: var(--transition);
+}
+
+.form-control:focus {
+    border-color: var(--color-border-focus);
+}
+
+.form-control::placeholder {
+    color: var(--color-placeholder);
+    font-size: 13px;
+}
+
+/* Select Estilizado */
+select.form-control {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444444' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 14px;
+    cursor: pointer;
+}
+
+/* Fila de campos divididos (Nombres y Apellidos) */
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+/* Input con acción derecha (¿Olvidaste la contraseña?) */
+.input-action-wrapper {
+    position: relative;
+}
+
+.input-action-link {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    color: #777777;
+    text-decoration: underline;
+}
+
+.input-action-link:hover {
+    color: #111111;
+}
+
+/* Botón Sólido Negro Streetwear */
+.btn-submit-black {
+    width: 100%;
+    height: 48px;
+    background-color: var(--color-btn-bg);
+    color: #ffffff;
+    border: none;
+    border-radius: 0px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 8px;
+    transition: var(--transition);
+}
+
+.btn-submit-black:hover {
+    background-color: var(--color-btn-hover);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+}
+
+.btn-submit-black:active {
+    transform: scale(0.99);
+}
+
+/* Mensajes / Enlaces de pie de formulario */
+.auth-footer {
+    margin-top: 24px;
+    font-size: 13px;
+    color: var(--color-link);
+    text-align: center;
+}
+
+.auth-footer a {
+    text-decoration: underline;
+    font-weight: 500;
+    margin-left: 4px;
+    color: #111111;
+}
+
+/* Alertas y Notificaciones */
+.auth-alert {
+    padding: 11px 16px;
+    font-size: 12px;
+    margin-bottom: 16px;
+    text-align: center;
+    display: none;
+}
+
+.auth-alert.is-visible {
+    display: block;
+}
+
+.auth-alert.error {
+    background-color: var(--color-error-bg);
+    color: var(--color-error-text);
+    border: 1px solid var(--color-error-border);
+}
+
+.auth-alert.success {
+    background-color: var(--color-success-bg);
+    color: var(--color-success-text);
+    border: 1px solid var(--color-success-border);
+}
+
+/* ==========================================================================
+   RESPONSIVIDAD (MÓVILES, TABLETS Y MONITORES)
+   ========================================================================== */
+@media (max-width: 768px) {
+    .site-header {
+        padding: 14px 20px;
+    }
+
+    .brand-title {
+        font-size: 17px;
+        letter-spacing: 3.5px;
+    }
+
+    .top-ticker {
+        font-size: 10px;
+        letter-spacing: 1px;
+    }
+}
+
+@media (max-width: 480px) {
+    .auth-page-wrapper {
+        padding: 30px 16px 60px;
+    }
+
+    .auth-card-single {
+        max-width: 100%;
+    }
+
+    .form-row {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .auth-title {
+        font-size: 22px;
+    }
+
+    .top-ticker span {
+        margin: 0 10px;
+    }
+}
