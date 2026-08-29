@@ -1,40 +1,34 @@
 import sqlite3
 import os
-from flask import Flask, request, jsonify, session, render_template, redirect, url_for
+import random
+import string
+from flask import Flask, request, jsonify, session, render_template, redirect, url_for, flash
 from database import init_db, get_db_connection
 
 app = Flask(__name__)
+# 1. Configuración de Secret Key para sesiones y mensajes Flash
 app.secret_key = os.environ.get("SECRET_KEY", "super_secret_key_ndrgld_2026")
 
 # Inicialización automática de la base de datos Data_NDRGLD.db
 init_db()
 
-def get_request_data():
-    """
-    Obtiene los datos recibidos tanto en formato JSON como en Form Data.
-    """
-    if request.is_json:
-        return request.get_json() or {}
-    return request.form.to_dict() or {}
-
-# ==========================================================
-# RUTAS DE ACCESO (FRONTEND & BACKEND)
-# ==========================================================
 @app.route("/")
 def index():
     if "user_id" in session:
-        return render_template("login.html") # o vista logueada
+        return redirect(url_for("dashboard"))
     return redirect(url_for("login"))
 
 # ==========================================================
-# 1. RUTA DE REGISTRO (/register)
+# 1. RUTA DE REGISTRO (/register) CON FLASH MESSAGES
 # ==========================================================
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "GET":
+        if "user_id" in session:
+            return redirect(url_for("dashboard"))
         return render_template("register.html")
 
-    data = get_request_data()
+    data = request.get_json() if request.is_json else request.form.to_dict()
 
     # Recibir campos
     nombres = data.get("nombres", "").strip()
@@ -46,34 +40,36 @@ def register():
     password = data.get("password", "")
     validacion_password = data.get("validacion_password", "")
 
-    # Validación de obligatoriedad
+    # Validación de campos obligatorios
     if not all([nombres, apellidos, tipo_documento, numero_documento, fecha_nacimiento, correo, password, validacion_password]):
-        return jsonify({
-            "status": "error",
-            "message": "Todos los campos son obligatorios."
-        }), 400
+        flash("Todos los campos son obligatorios", "error")
+        print("[WARN] Intento de registro con campos incompletos.")
+        if request.is_json:
+            return jsonify({"status": "error", "message": "Todos los campos son obligatorios"}), 400
+        return redirect(url_for("register"))
 
     # Validación de tipos de documento válidos
     tipos_permitidos = ['Cédula de ciudadanía', 'Tarjeta de identidad', 'Cédula de extranjería']
     if tipo_documento not in tipos_permitidos:
-        return jsonify({
-            "status": "error",
-            "message": f"Tipo de documento inválido. Debe ser uno de: {', '.join(tipos_permitidos)}"
-        }), 400
+        flash("Tipo de documento inválido", "error")
+        if request.is_json:
+            return jsonify({"status": "error", "message": "Tipo de documento inválido"}), 400
+        return redirect(url_for("register"))
 
-    # Validar coincidencia de contraseñas
+    # Validar si las contraseñas coinciden
     if password != validacion_password:
-        return jsonify({
-            "status": "error",
-            "message": "Las contraseñas no coinciden."
-        }), 400
+        flash("Las contraseñas no coinciden", "error")
+        print(f"[WARN] Registro fallido: Las contraseñas no coinciden ({correo})")
+        if request.is_json:
+            return jsonify({"status": "error", "message": "Las contraseñas no coinciden"}), 400
+        return redirect(url_for("register"))
 
     conn = None
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
 
-        # Validación backend / SQL de duplicados (correo y número de documento)
+        # Validar si el correo o el número de documento ya existen
         cursor.execute(
             "SELECT correo, numero_documento FROM usuarios WHERE correo = ? OR numero_documento = ?",
             (correo, numero_documento)
@@ -81,16 +77,11 @@ def register():
         existente = cursor.fetchone()
 
         if existente:
-            if existente["correo"] == correo:
-                return jsonify({
-                    "status": "error",
-                    "message": "El correo electrónico ya se encuentra registrado."
-                }), 409
-            if existente["numero_documento"] == numero_documento:
-                return jsonify({
-                    "status": "error",
-                    "message": "El número de documento ya se encuentra registrado."
-                }), 409
+            flash("El correo o documento ya se encuentra registrado", "error")
+            print(f"[WARN] Registro duplicado: Correo '{correo}' o documento '{numero_documento}' ya existen.")
+            if request.is_json:
+                return jsonify({"status": "error", "message": "El correo o documento ya se encuentra registrado"}), 409
+            return redirect(url_for("register"))
 
         # Inserción con la contraseña en texto plano en Data_NDRGLD.db
         cursor.execute("""
@@ -115,145 +106,187 @@ def register():
 
         conn.commit()
         nuevo_id = cursor.lastrowid
+        print(f"[SUCCESS] Usuario guardado en Data_NDRGLD.db | ID: {nuevo_id} | Correo: {correo} | Nombres: {nombres} {apellidos}")
 
-        return jsonify({
-            "status": "success",
-            "message": "Usuario registrado exitosamente en la base de datos Data_NDRGLD.db.",
-            "usuario": {
-                "id": nuevo_id,
-                "nombres": nombres,
-                "apellidos": apellidos,
-                "tipo_documento": tipo_documento,
-                "numero_documento": numero_documento,
-                "correo": correo
-            }
-        }), 201
+        flash("Registro exitoso. Inicia sesión a continuación.", "success")
+        if request.is_json:
+            return jsonify({
+                "status": "success",
+                "message": "Registro exitoso.",
+                "redirect": url_for("login")
+            }), 201
+        return redirect(url_for("login"))
 
     except sqlite3.IntegrityError as e:
         if conn:
             conn.rollback()
-        return jsonify({
-            "status": "error",
-            "message": f"Error de integridad en la base de datos: {str(e)}"
-        }), 409
+        flash("El correo o documento ya se encuentra registrado", "error")
+        print(f"[ERROR SQLITE INTEGRITY] {str(e)}")
+        if request.is_json:
+            return jsonify({"status": "error", "message": "El correo o documento ya se encuentra registrado"}), 409
+        return redirect(url_for("register"))
     except Exception as e:
         if conn:
             conn.rollback()
-        return jsonify({
-            "status": "error",
-            "message": f"Error interno del servidor: {str(e)}"
-        }), 500
+        flash(f"Error interno del servidor: {str(e)}", "error")
+        print(f"[ERROR GENERAL EN REGISTRO] {str(e)}")
+        if request.is_json:
+            return jsonify({"status": "error", "message": str(e)}), 500
+        return redirect(url_for("register"))
     finally:
         if conn:
             conn.close()
 
 # ==========================================================
-# 2. RUTA DE LOGIN (/login)
+# 2. RUTA DE LOGIN (/login) CON FLASH MESSAGES
 # ==========================================================
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "GET":
+        if "user_id" in session:
+            return redirect(url_for("dashboard"))
         return render_template("login.html")
 
-    data = get_request_data()
+    data = request.get_json() if request.is_json else request.form.to_dict()
 
     correo = data.get("correo", "").strip().lower()
     password = data.get("password", "")
 
-    # Validación de campos requeridos
+    # Validación de campos
     if not correo or not password:
-        return jsonify({
-            "status": "error",
-            "message": "El correo y la contraseña son requeridos."
-        }), 400
+        flash("El correo y la contraseña son requeridos", "error")
+        print("[WARN] Intento de login con datos incompletos.")
+        if request.is_json:
+            return jsonify({"status": "error", "message": "El correo y la contraseña son requeridos"}), 400
+        return redirect(url_for("login"))
 
     conn = None
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
 
-        # Consulta para buscar al usuario por correo
-        cursor.execute("""
-            SELECT id, nombres, apellidos, tipo_documento, numero_documento, correo, password, bono_descuento, codigo_bono
-            FROM usuarios 
-            WHERE correo = ?
-        """, (correo,))
+        # Consulta directa en Data_NDRGLD.db por correo
+        cursor.execute("SELECT * FROM usuarios WHERE correo = ?", (correo,))
         usuario = cursor.fetchone()
 
-        # Validación si el correo existe
+        # 1. Si la consulta no devuelve ningún usuario
         if not usuario:
-            return jsonify({
-                "status": "error",
-                "message": "El correo electrónico no se encuentra registrado."
-            }), 404
+            flash("Usuario no encontrado", "error")
+            print(f"[WARN] Login fallido: Usuario no encontrado para el correo '{correo}'.")
+            if request.is_json:
+                return jsonify({"status": "error", "message": "Usuario no encontrado"}), 404
+            return redirect(url_for("login"))
 
-        # Comparación directa de contraseñas en texto plano
+        # 2. Si la contraseña en texto plano no coincide
         if usuario["password"] != password:
-            return jsonify({
-                "status": "error",
-                "message": "Contraseña incorrecta."
-            }), 401
+            flash("Contraseña incorrecta", "error")
+            print(f"[WARN] Login fallido: Contraseña incorrecta para el usuario '{correo}'.")
+            if request.is_json:
+                return jsonify({"status": "error", "message": "Contraseña incorrecta"}), 401
+            return redirect(url_for("login"))
 
-        # Inicio de sesión con Flask Session
+        # Inicio de sesión en Flask
         session.clear()
         session["user_id"] = usuario["id"]
         session["user_name"] = f"{usuario['nombres']} {usuario['apellidos']}"
         session["user_email"] = usuario["correo"]
         session["user_doc"] = usuario["numero_documento"]
 
-        return jsonify({
-            "status": "success",
-            "message": "Inicio de sesión exitoso.",
-            "usuario": {
-                "id": usuario["id"],
-                "nombres": usuario["nombres"],
-                "apellidos": usuario["apellidos"],
-                "correo": usuario["correo"],
-                "tipo_documento": usuario["tipo_documento"],
-                "numero_documento": usuario["numero_documento"],
-                "bono_descuento": usuario["bono_descuento"],
-                "codigo_bono": usuario["codigo_bono"]
-            }
-        }), 200
+        print(f"[SUCCESS] Sesión iniciada con éxito para: {usuario['correo']} (ID: {usuario['id']}). Redirigiendo a /dashboard")
+
+        if request.is_json:
+            return jsonify({
+                "status": "success",
+                "message": "Inicio de sesión exitoso.",
+                "redirect": url_for("dashboard")
+            }), 200
+        return redirect(url_for("dashboard"))
 
     except Exception as e:
-        return jsonify({
-            "status": "error",
-            "message": f"Error interno en la autenticación: {str(e)}"
-        }), 500
+        flash(f"Error interno en la autenticación: {str(e)}", "error")
+        print(f"[ERROR GENERAL EN LOGIN] {str(e)}")
+        if request.is_json:
+            return jsonify({"status": "error", "message": str(e)}), 500
+        return redirect(url_for("login"))
     finally:
         if conn:
             conn.close()
 
 # ==========================================================
-# RUTAS ADICIONALES DE SESIÓN
+# 3. RUTA DEL DASHBOARD (/dashboard - PROTEGIDA CON CUPÓN)
 # ==========================================================
-@app.route("/current_user", methods=["GET"])
-def current_user():
-    """Ruta para consultar datos de la sesión activa."""
-    if "user_id" in session:
-        return jsonify({
-            "status": "authenticated",
-            "session": {
-                "user_id": session["user_id"],
-                "user_name": session["user_name"],
-                "user_email": session["user_email"],
-                "user_doc": session["user_doc"]
-            }
-        }), 200
-    return jsonify({
-        "status": "unauthenticated",
-        "message": "No hay sesión activa."
-    }), 401
+@app.route("/dashboard")
+def dashboard():
+    # Protección de ruta
+    if "user_id" not in session:
+        print("[AUTH] Intento de acceso no autorizado a /dashboard. Redirigiendo a /login.")
+        flash("Debes iniciar sesión para acceder al dashboard", "error")
+        return redirect(url_for("login"))
 
+    user_id = session["user_id"]
+    conn = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+
+        # Consultar usuario actual
+        cursor.execute("SELECT * FROM usuarios WHERE id = ?", (user_id,))
+        usuario = cursor.fetchone()
+
+        if not usuario:
+            session.clear()
+            print(f"[AUTH] Usuario con ID {user_id} no encontrado en la base de datos.")
+            return redirect(url_for("login"))
+
+        descuento = usuario["bono_descuento"]
+        codigo_bono = usuario["codigo_bono"]
+
+        # Si no tiene cupón asignado, generar uno aleatorio (30, 40 o 50) y código alfanumérico
+        if descuento is None or not codigo_bono:
+            descuento = random.choice([30, 40, 50])
+            codigo_aleatorio = ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
+            codigo_bono = f"UNDERGOLD-{descuento}-{codigo_aleatorio}"
+
+            # Actualizar en la base de datos Data_NDRGLD.db
+            cursor.execute("""
+                UPDATE usuarios
+                SET bono_descuento = ?, codigo_bono = ?
+                WHERE id = ?
+            """, (descuento, codigo_bono, user_id))
+            conn.commit()
+
+            print(f"[COUPON GENERADO] Bono de {descuento}% OFF asignado a {usuario['correo']} | Código: {codigo_bono}")
+        else:
+            print(f"[COUPON EXISTENTE] Usuario {usuario['correo']} ya posee bono: {descuento}% OFF | Código: {codigo_bono}")
+
+        return render_template(
+            "dashboard.html",
+            usuario=usuario,
+            descuento=descuento,
+            codigo_bono=codigo_bono
+        )
+
+    except Exception as e:
+        print(f"[ERROR EN DASHBOARD] {str(e)}")
+        return f"Error cargando el dashboard: {str(e)}", 500
+    finally:
+        if conn:
+            conn.close()
+
+# ==========================================================
+# 4. RUTA DE LOGOUT (/logout)
+# ==========================================================
 @app.route("/logout", methods=["POST", "GET"])
 def logout():
-    """Cierra la sesión del usuario y redirige al login."""
+    correo = session.get("user_email", "desconocido")
     session.clear()
+    print(f"[INFO] Sesión cerrada para el usuario: {correo}")
+    flash("Sesión cerrada correctamente", "success")
     if request.is_json:
         return jsonify({
             "status": "success",
-            "message": "Sesión cerrada correctamente."
+            "message": "Sesión cerrada correctamente.",
+            "redirect": url_for("login")
         }), 200
     return redirect(url_for("login"))
 

@@ -48,8 +48,18 @@
                 <p class="auth-subtitle">Completa la información que se indica a continuación:</p>
             </div>
 
-            <!-- Alerta de Respuesta -->
-            <div id="auth-alert" class="auth-alert"></div>
+            <!-- Bloque de Mensajes Flash de Flask (Jinja2) -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-messages-container">
+                        {% for category, message in messages %}
+                            <div class="flash-alert flash-{{ category }}">
+                                <span>{{ message }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
 
             <form id="register-form" class="auth-form" action="/register" method="POST">
                 
@@ -105,37 +115,5 @@
         </div>
     </main>
 
-    <script>
-        document.getElementById('register-form').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            const alertBox = document.getElementById('auth-alert');
-            alertBox.className = 'auth-alert';
-            alertBox.style.display = 'none';
-
-            const formData = new FormData(this);
-            const data = Object.fromEntries(formData.entries());
-
-            try {
-                const response = await fetch('/register', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(data)
-                });
-                const result = await response.json();
-
-                alertBox.textContent = result.message;
-                alertBox.classList.add(result.status === 'success' ? 'success' : 'error', 'is-visible');
-
-                if (result.status === 'success') {
-                    setTimeout(() => {
-                        window.location.href = '/login';
-                    }, 1400);
-                }
-            } catch (err) {
-                alertBox.textContent = 'Error de conexión con el servidor.';
-                alertBox.classList.add('error', 'is-visible');
-            }
-        });
-    </script>
 </body>
 </html>

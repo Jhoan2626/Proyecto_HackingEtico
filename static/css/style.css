@@ -19,13 +19,10 @@
     --color-placeholder: #8c8c8c;
     --color-link: #555555;
     
-    /* Alertas */
-    --color-error-bg: #fff1f2;
-    --color-error-text: #be123c;
-    --color-error-border: #fecdd3;
-    --color-success-bg: #f0fdf4;
-    --color-success-text: #15803d;
-    --color-success-border: #bbf7d0;
+    /* Alertas Streetwear */
+    --color-error-accent: #e11d48;
+    --color-success-accent: #10b981;
+    --color-dark-alert-bg: #141414;
 
     /* Dimensiones */
     --transition: all 0.2s ease-in-out;
@@ -143,7 +140,7 @@ a {
 }
 
 .auth-header {
-    margin-bottom: 28px;
+    margin-bottom: 24px;
 }
 
 .auth-title {
@@ -159,6 +156,73 @@ a {
     color: var(--color-subtitle);
     line-height: 1.5;
     font-weight: 400;
+}
+
+/* ==========================================================================
+   MENSAJES FLASH (STREETWEAR LUXURY ALERTS)
+   ========================================================================== */
+.flash-messages-container {
+    width: 100%;
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.flash-alert {
+    padding: 13px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-align: center;
+    border-radius: 0px;
+    line-height: 1.4;
+    animation: flashAppear 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
+@keyframes flashAppear {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Alerta de Error Minimalista */
+.flash-alert.flash-error,
+.flash-alert.error {
+    background-color: var(--color-dark-alert-bg);
+    color: #ffffff;
+    border: 1px solid var(--color-error-accent);
+    border-left: 4px solid var(--color-error-accent);
+}
+
+.flash-alert.flash-error::before,
+.flash-alert.error::before {
+    content: "✕  ";
+    color: var(--color-error-accent);
+    font-weight: 800;
+}
+
+/* Alerta de Éxito Minimalista */
+.flash-alert.flash-success,
+.flash-alert.success {
+    background-color: var(--color-dark-alert-bg);
+    color: #ffffff;
+    border: 1px solid var(--color-success-accent);
+    border-left: 4px solid var(--color-success-accent);
+}
+
+.flash-alert.flash-success::before,
+.flash-alert.success::before {
+    content: "✓  ";
+    color: var(--color-success-accent);
+    font-weight: 800;
 }
 
 /* Formulario */
@@ -276,31 +340,6 @@ select.form-control {
     font-weight: 500;
     margin-left: 4px;
     color: #111111;
-}
-
-/* Alertas y Notificaciones */
-.auth-alert {
-    padding: 11px 16px;
-    font-size: 12px;
-    margin-bottom: 16px;
-    text-align: center;
-    display: none;
-}
-
-.auth-alert.is-visible {
-    display: block;
-}
-
-.auth-alert.error {
-    background-color: var(--color-error-bg);
-    color: var(--color-error-text);
-    border: 1px solid var(--color-error-border);
-}
-
-.auth-alert.success {
-    background-color: var(--color-success-bg);
-    color: var(--color-success-text);
-    border: 1px solid var(--color-success-border);
 }
 
 /* ==========================================================================

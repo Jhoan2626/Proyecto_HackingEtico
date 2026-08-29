@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIP Dashboard - UNDERGOLD</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* ==========================================================================
+           ESTILOS EXCLUSIVOS PARA EL DASHBOARD Y TICKET VIP
+           ========================================================================== */
+        .dashboard-wrapper {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px 80px;
+            background: linear-gradient(180deg, #ffffff 0%, #f9f9f9 100%);
+        }
+
+        .vip-ticket-container {
+            width: 100%;
+            max-width: 520px;
+            background-color: #ffffff;
+            border: 1px solid var(--color-border);
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.06);
+            border-radius: 4px;
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(15px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Franja superior dorada/oscura */
+        .vip-ticket-top-tag {
+            background-color: #121212;
+            color: #d4af37;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            padding: 10px 16px;
+        }
+
+        .vip-ticket-body {
+            padding: 40px 36px 36px;
+        }
+
+        .vip-user-greeting {
+            font-size: 12px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: #777777;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .vip-main-title {
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #111111;
+            margin-bottom: 24px;
+        }
+
+        /* Sección de Descuento Gigante */
+        .vip-discount-badge {
+            display: inline-block;
+            font-size: 56px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            color: #111111;
+            line-height: 1;
+            margin-bottom: 10px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .vip-discount-subtitle {
+            font-size: 13px;
+            color: #555555;
+            line-height: 1.5;
+            margin-bottom: 30px;
+        }
+
+        /* Recuadro Perforado / Código de Cupón */
+        .vip-code-box {
+            background-color: #fafafa;
+            border: 2px dashed #d0d0d0;
+            border-radius: 4px;
+            padding: 18px 20px;
+            margin-bottom: 28px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            transition: var(--transition);
+        }
+
+        .vip-code-box:hover {
+            border-color: #111111;
+            background-color: #f5f5f5;
+        }
+
+        .vip-code-label {
+            font-size: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #888888;
+            font-weight: 600;
+        }
+
+        .vip-code-value {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 3px;
+            color: #111111;
+            user-select: all;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .btn-copy-code {
+            background: none;
+            border: 1px solid #111111;
+            padding: 7px 16px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            cursor: pointer;
+            border-radius: 2px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: var(--transition);
+        }
+
+        .btn-copy-code:hover {
+            background-color: #111111;
+            color: #ffffff;
+        }
+
+        .btn-copy-code.copied {
+            background-color: #15803d;
+            border-color: #15803d;
+            color: #ffffff;
+        }
+
+        /* Botón de Tienda */
+        .btn-shop-action {
+            margin-bottom: 18px;
+        }
+
+        /* Pie del ticket */
+        .vip-ticket-footer {
+            border-top: 1px solid var(--color-border);
+            padding: 16px 20px;
+            background-color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: #777777;
+        }
+
+        .vip-ticket-footer a {
+            color: #111111;
+            font-weight: 600;
+            text-decoration: underline;
+        }
+
+        @media (max-width: 540px) {
+            .vip-ticket-body {
+                padding: 30px 20px 24px;
+            }
+
+            .vip-main-title {
+                font-size: 22px;
+            }
+
+            .vip-discount-badge {
+                font-size: 44px;
+            }
+
+            .vip-code-value {
+                font-size: 16px;
+                letter-spacing: 2px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Barra de Anuncios Superior Ticker -->
+    <div class="top-ticker">
+        <span>UNDERGOLD VIP MEMBERSHIP</span> • <span>ENVÍO GRATIS DISPONIBLE</span> • <span>ACCESO EXCLUSIVO A LA
+            COLECCIÓN</span>
+    </div>
+
+    <!-- Navegación Superior -->
+    <header class="site-header">
+        <div class="header-nav-left">
+            <span style="font-size: 12px; font-weight: 600; letter-spacing: 1px; color: #555;">
+                HOLA, {{ usuario.nombres.upper() }}
+            </span>
+        </div>
+
+        <a href="/" class="brand-title">UNDERGOLD</a>
+
+        <div class="header-nav-right">
+            <a href="/logout" class="nav-icon-btn" title="Cerrar sesión"
+                style="font-size: 12px; font-weight: 600; letter-spacing: 1px; text-decoration: underline;">
+                CERRAR SESIÓN
+            </a>
+        </div>
+    </header>
+
+    <!-- Contenido Principal: Ticket VIP -->
+    <main class="dashboard-wrapper">
+        <div class="vip-ticket-container">
+
+            <!-- Franja VIP -->
+            <div class="vip-ticket-top-tag">
+                ★ VIP MEMBER PASS ★
+            </div>
+
+            <!-- Cuerpo del Ticket -->
+            <div class="vip-ticket-body">
+
+                <p class="vip-user-greeting">MIEMBRO OFICIAL: {{ usuario.nombres }} {{ usuario.apellidos }}</p>
+                <h1 class="vip-main-title">WELCOME TO THE CLUB</h1>
+
+                <!-- Porcentaje de Descuento -->
+                <div class="vip-discount-badge">
+                    {{ descuento }}% OFF
+                </div>
+
+                <p class="vip-discount-subtitle">
+                    Tu bono exclusivo de descuento para tu primera orden ha sido asignado y vinculado a tu cuenta.
+                </p>
+
+                <!-- Caja de Cupón -->
+                <div class="vip-code-box">
+                    <span class="vip-code-label">Código de descuento exclusivo</span>
+                    <span id="coupon-code-text" class="vip-code-value">{{ codigo_bono }}</span>
+                    <button type="button" id="btn-copy" class="btn-copy-code" onclick="copyCouponCode()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        <span id="copy-btn-text">COPIAR CÓDIGO</span>
+                    </button>
+                </div>
+
+                <!-- Botón de Acción a la Tienda -->
+                <a href="/" class="btn-submit-black btn-shop-action" style="text-decoration: none;">
+                    IR A LA TIENDA
+                </a>
+
+            </div>
+
+            <!-- Pie del Ticket -->
+            <div class="vip-ticket-footer">
+                <span>Válido en colección vigente</span>
+                <a href="/logout">Cerrar sesión</a>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        function copyCouponCode() {
+            const codeText = document.getElementById('coupon-code-text').innerText.trim();
+            const copyBtn = document.getElementById('btn-copy');
+            const copyBtnText = document.getElementById('copy-btn-text');
+
+            navigator.clipboard.writeText(codeText).then(() => {
+                copyBtn.classList.add('copied');
+                copyBtnText.innerText = '✓ COPIADO';
+
+                setTimeout(() => {
+                    copyBtn.classList.remove('copied');
+                    copyBtnText.innerText = 'COPIAR CÓDIGO';
+                }, 2500);
+            }).catch(err => {
+                console.error('Error al copiar:', err);
+            });
+        }
+    </script>
+</body>
+
+</html>
